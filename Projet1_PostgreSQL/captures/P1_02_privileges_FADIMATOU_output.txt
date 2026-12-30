@@ -1,0 +1,120 @@
+=== Execution de P1_02_privileges_FADIMATOU.sql - M2 FADIMATOU ===
+Base entreprise_tp, apres P1_01_socle_GULLIT.sql - PostgreSQL 17 (psql -e)
+
+SET client_encoding = 'UTF8';
+SET
+DO $$
+DECLARE r TEXT;
+BEGIN
+  FOREACH r IN ARRAY ARRAY['user_commercial','user_stock','user_comptable',
+                           'user_logistique','user_superviseur',
+                           'role_commercial','role_stock','role_comptabilite',
+                           'role_logistique','role_supervision']
+  LOOP
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+      EXECUTE format('DROP OWNED BY %I', r);
+      EXECUTE format('DROP ROLE %I', r);
+    END IF;
+  END LOOP;
+END $$;
+DO
+CREATE ROLE role_commercial   NOLOGIN;
+CREATE ROLE
+CREATE ROLE role_stock        NOLOGIN;
+CREATE ROLE
+CREATE ROLE role_comptabilite NOLOGIN;
+CREATE ROLE
+CREATE ROLE role_logistique   NOLOGIN;
+CREATE ROLE
+CREATE ROLE role_supervision  NOLOGIN;
+CREATE ROLE
+CREATE ROLE user_commercial  LOGIN PASSWORD '<MOT_DE_PASSE_COMMERCIAL>' NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_commercial;
+CREATE ROLE
+CREATE ROLE user_stock       LOGIN PASSWORD '<MOT_DE_PASSE_STOCK>'      NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_stock;
+CREATE ROLE
+CREATE ROLE user_comptable   LOGIN PASSWORD '<MOT_DE_PASSE_COMPTABLE>'  NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_comptabilite;
+CREATE ROLE
+CREATE ROLE user_logistique  LOGIN PASSWORD '<MOT_DE_PASSE_LOGISTIQUE>' NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_logistique;
+CREATE ROLE
+CREATE ROLE user_superviseur LOGIN PASSWORD '<MOT_DE_PASSE_SUPERVISEUR>' NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE role_supervision;
+CREATE ROLE
+REVOKE CONNECT ON DATABASE entreprise_tp FROM PUBLIC;
+REVOKE
+GRANT  CONNECT ON DATABASE entreprise_tp
+       TO role_commercial, role_stock, role_comptabilite, role_logistique, role_supervision;
+GRANT
+GRANT  USAGE ON SCHEMA public
+       TO role_commercial, role_stock, role_comptabilite, role_logistique, role_supervision;
+GRANT
+GRANT SELECT, INSERT, UPDATE ON clients, commandes, lignes_commande TO role_commercial;
+GRANT
+GRANT SELECT ON produits TO role_commercial;
+GRANT
+GRANT USAGE ON SEQUENCE clients_id_client_seq, commandes_id_commande_seq,
+                        lignes_commande_id_ligne_seq TO role_commercial;
+GRANT
+GRANT SELECT, INSERT, UPDATE ON produits TO role_stock;
+GRANT
+GRANT SELECT ON lignes_commande, commandes TO role_stock;
+GRANT
+GRANT USAGE ON SEQUENCE produits_id_produit_seq TO role_stock;
+GRANT
+GRANT SELECT, INSERT, UPDATE ON paiements TO role_comptabilite;
+GRANT
+GRANT SELECT ON commandes, clients, lignes_commande TO role_comptabilite;
+GRANT
+GRANT USAGE ON SEQUENCE paiements_id_paiement_seq TO role_comptabilite;
+GRANT
+GRANT SELECT ON commandes, lignes_commande, clients, produits TO role_logistique;
+GRANT
+GRANT UPDATE (statut) ON commandes TO role_logistique;
+GRANT
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO role_supervision;
+GRANT
+SELECT grantee AS role, table_name AS table_,
+       string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privileges
+FROM information_schema.role_table_grants
+WHERE grantee LIKE 'role_%'
+GROUP BY grantee, table_name
+ORDER BY grantee, table_name;
+       role        |     table_      |       privileges       
+-------------------+-----------------+------------------------
+ role_commercial   | clients         | INSERT, SELECT, UPDATE
+ role_commercial   | commandes       | INSERT, SELECT, UPDATE
+ role_commercial   | lignes_commande | INSERT, SELECT, UPDATE
+ role_commercial   | produits        | SELECT
+ role_comptabilite | clients         | SELECT
+ role_comptabilite | commandes       | SELECT
+ role_comptabilite | lignes_commande | SELECT
+ role_comptabilite | paiements       | INSERT, SELECT, UPDATE
+ role_logistique   | clients         | SELECT
+ role_logistique   | commandes       | SELECT
+ role_logistique   | lignes_commande | SELECT
+ role_logistique   | produits        | SELECT
+ role_stock        | commandes       | SELECT
+ role_stock        | lignes_commande | SELECT
+ role_stock        | produits        | INSERT, SELECT, UPDATE
+ role_supervision  | clients         | SELECT
+ role_supervision  | commandes       | SELECT
+ role_supervision  | lignes_commande | SELECT
+ role_supervision  | paiements       | SELECT
+ role_supervision  | produits        | SELECT
+ role_supervision  | utilisateurs    | SELECT
+(21 lignes)
+
+SELECT u.rolname AS compte, u.rolcanlogin AS peut_se_connecter,
+       u.rolsuper AS superuser, r.rolname AS role_associe
+FROM pg_roles u
+JOIN pg_auth_members m ON m.member = u.oid
+JOIN pg_roles r ON r.oid = m.roleid
+WHERE u.rolname LIKE 'user_%'
+ORDER BY u.rolname;
+      compte      | peut_se_connecter | superuser |   role_associe    
+------------------+-------------------+-----------+-------------------
+ user_commercial  | t                 | f         | role_commercial
+ user_comptable   | t                 | f         | role_comptabilite
+ user_logistique  | t                 | f         | role_logistique
+ user_stock       | t                 | f         | role_stock
+ user_superviseur | t                 | f         | role_supervision
+(5 lignes)
+

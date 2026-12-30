@@ -1,0 +1,88 @@
+=== Execution de P1_02b_tests_privileges_FADIMATOU.sql - M2 FADIMATOU ===
+Base entreprise_tp, apres P1_01_socle_GULLIT.sql - PostgreSQL 17 (psql -e)
+
+SET ROLE user_stock;
+SET
+SELECT current_user AS je_suis;
+  je_suis   
+------------
+ user_stock
+(1 ligne)
+
+UPDATE produits SET stock = stock + 5 WHERE id_produit = 5;
+UPDATE 1
+SELECT id_produit, libelle, stock FROM produits WHERE id_produit = 5;
+ id_produit | libelle | stock 
+------------+---------+-------
+          5 | Routeur |    17
+(1 ligne)
+
+UPDATE produits SET stock = stock - 5 WHERE id_produit = 5;
+UPDATE 1
+RESET ROLE;
+RESET
+SET ROLE user_comptable;
+SET
+SELECT current_user AS je_suis;
+    je_suis     
+----------------
+ user_comptable
+(1 ligne)
+
+INSERT INTO paiements (id_commande, montant, statut) VALUES (3, 10000, 'EN_ATTENTE');
+INSERT 0 1
+SELECT id_paiement, id_commande, montant, statut FROM paiements WHERE id_commande = 3;
+ id_paiement | id_commande | montant  |   statut   
+-------------+-------------+----------+------------
+           3 |           3 | 50000.00 | EN_ATTENTE
+           6 |           3 | 10000.00 | EN_ATTENTE
+(2 lignes)
+
+RESET ROLE;
+RESET
+SET ROLE user_stock;
+SET
+SELECT * FROM paiements;
+psql:scripts/P1_02b_tests_privileges_FADIMATOU.sql:33: ERREUR:  droit refusé pour la table paiements
+SET ROLE user_comptable;
+SET
+DELETE FROM paiements WHERE id_commande = 3 AND montant = 10000;
+psql:scripts/P1_02b_tests_privileges_FADIMATOU.sql:38: ERREUR:  droit refusé pour la table paiements
+SET ROLE user_logistique;
+SET
+UPDATE commandes SET statut = 'LIVREE' WHERE id_commande = 2;
+UPDATE 1
+SELECT id_commande, statut FROM commandes WHERE id_commande = 2;
+ id_commande | statut 
+-------------+--------
+           2 | LIVREE
+(1 ligne)
+
+RESET ROLE;
+RESET
+SET ROLE user_logistique;
+SET
+UPDATE commandes SET montant_total = 0 WHERE id_commande = 2;
+psql:scripts/P1_02b_tests_privileges_FADIMATOU.sql:48: ERREUR:  droit refusé pour la table commandes
+RESET ROLE;
+RESET
+REVOKE UPDATE ON produits FROM role_stock;
+REVOKE
+SET ROLE user_stock;
+SET
+UPDATE produits SET stock = stock + 1 WHERE id_produit = 1;
+psql:scripts/P1_02b_tests_privileges_FADIMATOU.sql:57: ERREUR:  droit refusé pour la table produits
+RESET ROLE;
+RESET
+GRANT UPDATE ON produits TO role_stock;
+GRANT
+UPDATE commandes SET statut = 'VALIDEE' WHERE id_commande = 2;
+UPDATE 1
+DELETE FROM paiements WHERE id_commande = 3 AND montant = 10000;
+DELETE 1
+SELECT current_user AS je_suis;
+ je_suis  
+----------
+ postgres
+(1 ligne)
+
