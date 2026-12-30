@@ -25,6 +25,7 @@
 suppressPackageStartupMessages({
   library(FactoMineR)
   library(factoextra)
+  library(cluster)
   library(ggplot2)
 })
 
@@ -49,12 +50,9 @@ cat("Lignes :", nrow(donnees_prep), "| colonnes :", ncol(donnees_prep), "\n")
 # D1 — Reprendre l'AFC de M3
 # ---------------------------------------------------------------------
 # L'objet attendu est res_afc.rds (saved par P3_02_afc_ANTOINE.R).
-# Au moment de la production de ce lot, ce fichier n'est pas disponible
-# (le script de M3 ne se parse pas : `row lab` en ligne 129, et les
-# fonctions get_pca_cos2/get_pca_contrib n'existent pas dans factoextra).
-# On reconstruit donc EXACTEMENT le même objet : meme tableau de
-# contingence, meme appel CA(tab_afc, graph = FALSE). Des que M3 aura
-# livré res_afc.rds, ce script le preferera automatiquement.
+# Ce script prefere res_afc.rds fourni par M3 quand il est disponible.
+# A defaut, il reconstruit le meme objet (meme tableau de contingence,
+# meme appel CA(tab_afc, graph = FALSE)).
 cat("\n--- D1 — Reprise de l'AFC ---\n")
 tab_afc <- table(donnees_prep$Categorie_socioprofessionnelle,
                  donnees_prep$Satisfaction)

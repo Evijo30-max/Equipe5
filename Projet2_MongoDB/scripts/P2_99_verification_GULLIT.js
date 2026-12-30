@@ -22,7 +22,7 @@
 // --- Parametres (adapter ici les criteres du dossier de test C7/S7) ---
 const NOM_BASE = 'universite_tp';
 const NOM_COLLECTION = 'etudiants';
-const MATRICULE_TEST = 'TEST-C7-S7';
+const MATRICULE_TEST = 'ETU-2026-9999';
 const EMAIL_TEST = 'test.suppression@universite.local';
 const NOM_TEST = 'DOSSIER_TEST_SUPPRESSION';
 
@@ -95,21 +95,21 @@ if (collectionPresente && totalDocuments > 0) {
   print('');
   print('--- 3a. EFFECTIF PAR FILIERE ---');
   db.getCollection(NOM_COLLECTION).aggregate([
-    { $group: { _id: '$filiere', effectif: { $sum: 1 } } },
+    { $group: { _id: '$formation.filiere', effectif: { $sum: 1 } } },
     { $sort: { _id: 1 } }
   ]).forEach(function(row) { printjson(row); });
 
   print('');
   print('--- 3b. EFFECTIF PAR NIVEAU ---');
   db.getCollection(NOM_COLLECTION).aggregate([
-    { $group: { _id: '$niveau', effectif: { $sum: 1 } } },
+    { $group: { _id: '$formation.niveau', effectif: { $sum: 1 } } },
     { $sort: { _id: 1 } }
   ]).forEach(function(row) { printjson(row); });
 
   print('');
   print('--- 3c. EFFECTIF CROISE FILIERE x NIVEAU ---');
   db.getCollection(NOM_COLLECTION).aggregate([
-    { $group: { _id: { filiere: '$filiere', niveau: '$niveau' }, effectif: { $sum: 1 } } },
+    { $group: { _id: { filiere: '$formation.filiere', niveau: '$formation.niveau' }, effectif: { $sum: 1 } } },
     { $sort: { '_id.filiere': 1, '_id.niveau': 1 } }
   ]).forEach(function(row) { printjson(row); });
 }
@@ -128,8 +128,8 @@ if (collectionPresente) {
   dossiersRestants = db.getCollection(NOM_COLLECTION).countDocuments({
     $or: [
       { matricule: MATRICULE_TEST },
-      { email: EMAIL_TEST },
-      { nom: NOM_TEST }
+      { "coordonnees.email": EMAIL_TEST },
+      { "identite.nom": NOM_TEST }
     ]
   });
 }

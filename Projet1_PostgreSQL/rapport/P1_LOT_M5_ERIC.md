@@ -19,10 +19,10 @@ précédente) :
 | Ordre | Script | Auteur | Rôle |
 |---:|---|---|---|
 | 1 | `P1_01_socle_GULLIT.sql` | M1 | supprime/recrée `entreprise_tp`, 6 tables, données initiales |
-| 2 | `P1_02_privileges_M2.sql` | M2 | rôles, comptes, privilèges |
+| 2 | `P1_02_privileges_FADIMATOU.sql` | M2 | rôles, comptes, privilèges |
 | 3 | `P1_03_pgvector_ANTOINE.sql` | M3 | extension `vector`, colonnes vectorielles, données M3 |
 | 4 | `P1_04_triggers_stock_ABBO.sql` | M4 | déclencheurs T1-T4 (à créer **après** les données initiales) |
-| 5 | `P1_05_requetes_M2.sql` | M2 | jointures T6 et sous-requête T7 |
+| 5 | `P1_05_requetes_FADIMATOU.sql` | M2 | jointures T6 et sous-requête T7 |
 | 6 | `P1_06_vectoriel_stock_ANTOINE.sql` | M3 | recherche T8 et stocks associés T9 |
 | 7 | `P1_07_tests_transactions_ERIC.sql` | M5 | contrôles + cas T5 |
 
@@ -32,10 +32,10 @@ Commande de rejeu (PowerShell, depuis `Projet1_PostgreSQL/scripts/`) :
 $PSQL = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'
 foreach ($f in @(
   'P1_01_socle_GULLIT.sql',
-  'P1_02_privileges_M2.sql',
+  'P1_02_privileges_FADIMATOU.sql',
   'P1_03_pgvector_ANTOINE.sql',
   'P1_04_triggers_stock_ABBO.sql',
-  'P1_05_requetes_M2.sql',
+  'P1_05_requetes_FADIMATOU.sql',
   'P1_06_vectoriel_stock_ANTOINE.sql',
   'P1_07_tests_transactions_ERIC.sql')) {
   if (Test-Path $f) { & $PSQL -w -U postgres -h 127.0.0.1 -f $f }

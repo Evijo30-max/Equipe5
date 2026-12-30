@@ -21,13 +21,13 @@
 
 "use strict";
 
+db = db.getSiblingDB("universite_tp");
+
 // ============================================================
-// C2 / S1 — Créer la base et la collection
+// C2 / S1 — Créer la base et la collection (avec validateur)
 // ============================================================
-// MongoDB crée la base au premier document inséré. Pour être
-// explicite, on crée la collection.
-db.createCollection("etudiants");
-print("Collection `etudiants` créée (si elle n'existait pas).");
+// MongoDB crée la base au premier document inséré. On crée la
+// collection une seule fois, avec le validateur $jsonSchema.
 
 // [CAPTURE] P2_S1_collection_etudiants.png
 // sh > show collections
@@ -91,7 +91,7 @@ print("Collection `etudiants` créée (si elle n'existait pas).");
 // S4 (optionnels) ne sont PAS contraints pour laisser la souplesse
 // du schéma flexible.
 
-db.createCollection("etudiants", {
+const schemaEtudiants = {
   validator: {
     $jsonSchema: {
       bsonType: "object",
@@ -189,7 +189,16 @@ db.createCollection("etudiants", {
   },
   validationLevel: "strict",
   validationAction: "error"
-});
+};
+
+if (db.getCollectionNames().indexOf("etudiants") === -1) {
+  db.createCollection("etudiants", schemaEtudiants);
+  print("Collection `etudiants` creee avec le validateur $jsonSchema.");
+} else {
+  db.runCommand({ collMod: "etudiants", validator: schemaEtudiants.validator,
+                  validationLevel: "strict", validationAction: "error" });
+  print("Collection `etudiants` deja presente : validateur mis a jour (collMod).");
+}
 
 print("Validation $jsonSchema appliquée sur `etudiants`.");
 print("  - Champs OBLIGATOIRES : matricule, identite, formation, coordonnees.");

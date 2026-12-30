@@ -126,7 +126,6 @@ fviz_eig(res_afc, choices = 1:2, mini.hist = TRUE,
 # Biplot : modalités lignes (catégories) et modalités colonnes
 # (niveaux de satisfaction) sur les 2 premiers axes.
 p_biplot <- fviz_ca_biplot(res_afc,
-                            row lab = "left",
                             col.label = "right",
                             repel = TRUE,
                             ellipse = TRUE,
@@ -158,8 +157,8 @@ print(p_biplot)
 # ============================================================
 # Cos^2 des modalités (projetion sur l'axe) : une modales mal
 # représentée a un cos^2 faible.
-cos2_lignes <- get_pca_cos2(res_afc)$cos2.row
-cos2_colonnes <- get_pca_cos2(res_afc)$cos2.col
+cos2_lignes <- res_afc$row$cos2
+cos2_colonnes <- res_afc$col$cos2
 
 cat("\n--- B5 — Cos^2 des modalités (axes 1-2) ---\n")
 print(round(cos2_lignes, 3))
@@ -168,7 +167,7 @@ print(round(cos2_colonnes, 3))
 # [CAPTURE] P3_B5_cos2.png
 
 # Contributions des lignes à l'inertie des axes
-contrib_lignes <- get_pca_contrib(res_afc)$contrib.row
+contrib_lignes <- res_afc$row$contrib
 cat("\n--- B5 — Contributions des lignes ---\n")
 print(round(contrib_lignes, 3))
 

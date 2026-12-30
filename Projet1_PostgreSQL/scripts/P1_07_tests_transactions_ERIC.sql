@@ -9,10 +9,10 @@
 --
 -- PREREQUIS (ordre de rejeu, voir rapport P1_LOT_M5_ERIC.md) :
 --   1. P1_01_socle_GULLIT.sql      (M1) — base vierge entreprise_tp
---   2. P1_02_privileges_M2.sql     (M2)
---   3. P1_03_pgvector_ANTOINE.sql  (M3)
---   4. P1_04_triggers_stock_ABBO.sql (M4) — declencheurs T1-T4
---   5. P1_05_requetes_M2.sql       (M2)
+--   2. P1_02_privileges_FADIMATOU.sql (M2)
+--   3. P1_03_pgvector_ANTOINE.sql      (M3)
+--   4. P1_04_triggers_stock_ABBO.sql   (M4) — declencheurs T1-T4
+--   5. P1_05_requetes_FADIMATOU.sql    (M2)
 --   6. P1_06_vectoriel_stock_ANTOINE.sql (M3)
 --   7. CE SCRIPT (M5)
 --

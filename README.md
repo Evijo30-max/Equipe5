@@ -121,3 +121,25 @@ M1 assure la relecture finale et l'assemblage des trois rapports.
 - Les commits d'initialisation de **M5-Eric** sont conservés dans l'historique Git (`d97f9d4` pour `.gitignore`, `de3d94e` pour la première structure de README).
 - `.gitignore` est conservé tel qu'il a été livré par M5 (ignore `.env`, `*.log`, `.RData`, etc.).
 - **Aucun mot de passe n'est présent dans le dépôt.** Les commandes d'exemple utilisent des placeholders (`<MOT_DE_PASSE_MONGO>`, `<MOT_DE_PASSE_POSTGRES_LOCAL>`). Chaque membre doit renseigner ces valeurs localement via variables d'environnement, puis les partager uniquement par le canal sécurisé de l'équipe.
+
+---
+
+## Statut d'avancement (mis à jour par M1)
+
+| Livrable | État | Responsable |
+|---|---|---|
+| P1 socle, schéma relationnel, privilèges, pgvector, requêtes, tests transactions | Livré (lots M1, M2, M3, M5) | M1, M2, M3, M5 |
+| P1 déclencheurs stocks (G2-T1 à T4) | **En attente** | M4 (ABBO) |
+| P2 structure, import, insertions, consultations, suppression, vérification | Livré (lots M1, M2, M3, M5) | M1, M2, M3, M5 |
+| P2 mises à jour / champs hétérogènes (S4, C6/S6) | **En attente** | M4 (ABBO) |
+| P3 préparation, ACP, AFC, AFC+K-means | Livré (lots M1, M2, M3, M5) | M1, M2, M3, M5 |
+| P3 ACP + K-means Partie C (Module Spécifique Groupe 2) | **En attente** | M4 (ABBO) |
+| Rapports finaux (assemblage) | En cours — lots M3/M4 manquants | M1 |
+
+**Actions correctives appliquées par M1 (coordination) :**
+- `P2_99_verification_GULLIT.js` : chemins de champs corrigés (`$formation.filiere`, `$formation.niveau`), matricule de test aligné sur `ETU-2026-9999`, champs imbriqués pour la vérification de suppression.
+- `P2_01_structure_ANTOINE.js` : création de collection conditionnelle (plus de double `createCollection`), bascule explicite sur `universite_tp`.
+- `P3_02_afc_ANTOINE.R` : correction de l'argument `row lab` et des fonctions `get_pca_cos2`/`get_pca_contrib`.
+- `P3_04_afc_kmeans_ERIC.R` : ajout de `library(cluster)`, mise à jour du commentaire sur `res_afc.rds`.
+- `P1_07_tests_transactions_ERIC.sql` et `P1_LOT_M5_ERIC.md` : noms de fichiers corrigés (`P1_02_privileges_FADIMATOU.sql`, `P1_05_requetes_FADIMATOU.sql`).
+- Capture `P2_M5_import_insertions_output.txt` : conversion UTF-16 → UTF-8.
