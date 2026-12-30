@@ -1,0 +1,41 @@
+=== Execution de P2_06_suppression_FADIMATOU.js - M2 FADIMATOU ===
+Base universite_tp, apres les scripts P2_01 (M3), P2_02 et P2_03 (M5)
+
+== AVANT : dossier cible
+{
+  _id: ObjectId('6b350543a8de39d29bfa1f31'),
+  matricule: 'ETU-2026-9999',
+  identite: {
+    nom: 'DOSSIER_TEST_SUPPRESSION',
+    prenoms: 'Test',
+    date_naissance: '2005-01-01',
+    sexe: 'M'
+  },
+  formation: {
+    filiere: 'Informatique',
+    niveau: 'L1',
+    annee: '2025-2026',
+    ue: [
+      'BDD NoSQL'
+    ]
+  },
+  coordonnees: {
+    email: 'test.suppression@universite.local',
+    telephone: '+237 600 00 00 00',
+    adresse: {
+      ville: 'Yaounde',
+      quartier: 'Test'
+    }
+  }
+}
+Nombre total de dossiers          : 6
+Dossiers correspondant au filtre  : 1
+== SUPPRESSION
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+== APRES
+findOne du dossier de test        : null
+Dossiers correspondant au filtre  : 0
+Nombre total de dossiers          : 5

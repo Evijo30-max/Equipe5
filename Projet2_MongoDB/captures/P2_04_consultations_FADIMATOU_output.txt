@@ -1,0 +1,102 @@
+=== Execution de P2_04_consultations_FADIMATOU.js - M2 FADIMATOU ===
+Base universite_tp, apres les scripts P2_01 (M3), P2_02 et P2_03 (M5)
+
+== C5-1 : etudiants de niveau L3, tries par nom
+[
+  {
+    matricule: 'ETU-2026-0001',
+    identite: {
+      nom: 'MBARGA',
+      prenoms: 'Sylvie'
+    },
+    formation: {
+      filiere: 'Informatique'
+    }
+  },
+  {
+    matricule: 'ETU-2026-0005',
+    identite: {
+      nom: 'NGUEMA',
+      prenoms: 'Carine'
+    },
+    formation: {
+      filiere: 'Informatique'
+    }
+  }
+]
+== C5-2 : etudiants de Douala inscrits en BDD NoSQL, du plus jeune au plus age
+[
+  {
+    matricule: 'ETU-2026-0001',
+    identite: {
+      nom: 'MBARGA',
+      date_naissance: '2003-05-12'
+    },
+    coordonnees: {
+      adresse: {
+        quartier: 'Akwa'
+      }
+    }
+  },
+  {
+    matricule: 'ETU-2026-0003',
+    identite: {
+      nom: 'ETOGA',
+      date_naissance: '2001-02-18'
+    },
+    coordonnees: {
+      adresse: {
+        quartier: 'Bonapriso'
+      }
+    }
+  }
+]
+== S5 : etudiants de la filiere Informatique (hors dossier de test)
+[
+  {
+    matricule: 'ETU-2026-0001',
+    identite: {
+      nom: 'MBARGA',
+      prenoms: 'Sylvie'
+    },
+    formation: {
+      niveau: 'L3'
+    }
+  },
+  {
+    matricule: 'ETU-2026-0003',
+    identite: {
+      nom: 'ETOGA',
+      prenoms: 'Marie'
+    },
+    formation: {
+      niveau: 'M1'
+    }
+  },
+  {
+    matricule: 'ETU-2026-0005',
+    identite: {
+      nom: 'NGUEMA',
+      prenoms: 'Carine'
+    },
+    formation: {
+      niveau: 'L3'
+    }
+  }
+]
+Nombre : 3
+== BONUS : nombre d'etudiants par filiere
+[
+  {
+    _id: 'Informatique',
+    nb_etudiants: 3
+  },
+  {
+    _id: 'Economie',
+    nb_etudiants: 1
+  },
+  {
+    _id: 'Genie civil',
+    nb_etudiants: 1
+  }
+]
