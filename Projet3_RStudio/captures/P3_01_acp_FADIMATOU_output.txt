@@ -1,0 +1,172 @@
+=== Execution de P3_01_acp_FADIMATOU.R - M2 FADIMATOU ===
+
+
+> library(FactoMineR)
+
+> library(factoextra)
+Le chargement a nécessité le package : ggplot2
+Welcome to factoextra!
+Want to learn more? See two factoextra-related books at https://www.datanovia.com/library/principal-component-methods
+
+> library(ggplot2)
+
+> dossier_captures <- file.path("..", "captures")
+
+> dir.create(dossier_captures, showWarnings = FALSE)
+
+> sauver <- function(g, nom) {
++     print(g)
++     ggsave(file.path(dossier_captures, paste0(nom, ".png")), 
++         g, width = 8, height = 6, dpi = 150)
++ }
+
+> donnees_prep <- readRDS("donnees_prep.rds")
+
+> vars_quant <- c("Age", "Anciennete_mois", "Heures_connexion_jour", 
++     "Volume_donnees_Go_mois", "Depenses_FCFA_mois", "Nb_services", 
++     "Nb_reclamations_mois")
+
+> X <- donnees_prep[, vars_quant]
+
+> rownames(X) <- donnees_prep$ID_Client
+
+> round(sapply(X, sd), 2)
+                   Age        Anciennete_mois  Heures_connexion_jour Volume_donnees_Go_mois 
+                  9.79                  16.58                   1.64                  17.19 
+    Depenses_FCFA_mois            Nb_services   Nb_reclamations_mois 
+               4789.62                   0.99                   0.96 
+
+> res_acp <- PCA(X, scale.unit = TRUE, graph = FALSE, 
++     ncp = 7)
+
+> round(res_acp$eig, 2)
+       eigenvalue percentage of variance cumulative percentage of variance
+comp 1       2.01                  28.66                             28.66
+comp 2       1.66                  23.69                             52.35
+comp 3       1.02                  14.61                             66.96
+comp 4       0.92                  13.09                             80.05
+comp 5       0.80                  11.38                             91.43
+comp 6       0.45                   6.49                             97.92
+comp 7       0.15                   2.08                            100.00
+
+> sauver(fviz_eig(res_acp, addlabels = TRUE, choice = "eigenvalue", 
++     main = "A4 - Valeurs propres (critere de Kaiser : > 1)") + 
++     geom_hline(yintercept = 1, linetype = "dashed", colour = "red"), 
++     "P3_A4_valeurs_propres")
+
+> sauver(fviz_eig(res_acp, addlabels = TRUE, main = "A4 - Pourcentage de variance expliquee par axe"), 
++     "P3_A4_eboulis")
+
+> nb_axes <- sum(res_acp$eig[, "eigenvalue"] > 1)
+
+> cat("Axes retenus (Kaiser) :", nb_axes, "- inertie cumulee :", 
++     round(res_acp$eig[nb_axes, 3], 1), "%\n")
+Axes retenus (Kaiser) : 3 - inertie cumulee : 67 %
+
+> sauver(fviz_pca_var(res_acp, axes = c(1, 2), col.var = "contrib", 
++     repel = TRUE, gradient.cols = c("#00AFBB", "#E7B800", "#FC4E07"), 
++     title = "A5 - Cercle des correlations, plan 1-2 (couleur = contribution)"), 
++     "P3_A5_cercle_axes12")
+
+> sauver(fviz_pca_var(res_acp, axes = c(1, 3), col.var = "contrib", 
++     repel = TRUE, gradient.cols = c("#00AFBB", "#E7B800", "#FC4E07"), 
++     title = "A5 - Cercle des correlations, plan 1-3"), "P3_A5_cercle_axes13")
+
+> round(res_acp$var$coord[, 1:nb_axes], 3)
+                        Dim.1  Dim.2  Dim.3
+Age                     0.291  0.718 -0.345
+Anciennete_mois         0.074  0.496  0.146
+Heures_connexion_jour   0.864 -0.397  0.043
+Volume_donnees_Go_mois  0.854 -0.410  0.136
+Depenses_FCFA_mois      0.583  0.553 -0.192
+Nb_services            -0.074  0.226  0.835
+Nb_reclamations_mois    0.308  0.463  0.357
+
+> round(res_acp$var$contrib[, 1:nb_axes], 2)
+                       Dim.1 Dim.2 Dim.3
+Age                     4.21 31.11 11.63
+Anciennete_mois         0.27 14.82  2.09
+Heures_connexion_jour  37.24  9.50  0.18
+Volume_donnees_Go_mois 36.35 10.14  1.81
+Depenses_FCFA_mois     16.92 18.43  3.60
+Nb_services             0.27  3.08 68.22
+Nb_reclamations_mois    4.73 12.91 12.47
+
+> round(res_acp$var$cos2[, 1:nb_axes], 3)
+                       Dim.1 Dim.2 Dim.3
+Age                    0.084 0.516 0.119
+Anciennete_mois        0.006 0.246 0.021
+Heures_connexion_jour  0.747 0.158 0.002
+Volume_donnees_Go_mois 0.729 0.168 0.018
+Depenses_FCFA_mois     0.339 0.306 0.037
+Nb_services            0.005 0.051 0.698
+Nb_reclamations_mois   0.095 0.214 0.128
+
+> round(cor(X), 2)
+                         Age Anciennete_mois Heures_connexion_jour Volume_donnees_Go_mois Depenses_FCFA_mois
+Age                     1.00            0.17                 -0.01                  -0.06               0.50
+Anciennete_mois         0.17            1.00                 -0.05                  -0.06               0.12
+Heures_connexion_jour  -0.01           -0.05                  1.00                   0.85               0.21
+Volume_donnees_Go_mois -0.06           -0.06                  0.85                   1.00               0.21
+Depenses_FCFA_mois      0.50            0.12                  0.21                   0.21               1.00
+Nb_services             0.01            0.04                 -0.11                  -0.04               0.03
+Nb_reclamations_mois    0.17            0.17                  0.06                   0.07               0.23
+                       Nb_services Nb_reclamations_mois
+Age                           0.01                 0.17
+Anciennete_mois               0.04                 0.17
+Heures_connexion_jour        -0.11                 0.06
+Volume_donnees_Go_mois       -0.04                 0.07
+Depenses_FCFA_mois            0.03                 0.23
+Nb_services                   1.00                 0.09
+Nb_reclamations_mois          0.09                 1.00
+
+> sauver(fviz_pca_ind(res_acp, repel = FALSE, col.ind = "cos2", 
++     gradient.cols = c("grey75", "#2E9FDF", "#FC4E07"), title = "A6 - Projection des clients sur le plan 1-2 (couleur = cos2)"), 
++     "P3_A6_individus")
+
+> sauver(fviz_pca_biplot(res_acp, geom.ind = "point", 
++     repel = TRUE, col.ind = "grey60", col.var = "#FC4E07", title = "A6 - Biplot clients / variables"), 
++     "P3_A6_biplot")
+
+> sauver(fviz_pca_ind(res_acp, geom = "point", habillage = factor(donnees_prep$Type_abonnement), 
++     addEllipses = TRUE, ellipse.level = 0.95, title = "A6 - Clients selon le type d'abonnement (variable illustrative)"), 
++     "P3_A6_individus_abonnement")
+
+> coord <- res_acp$ind$coord
+
+> round(sort(coord[, 1], decreasing = TRUE)[1:5], 2)
+CL018 CL031 CL078 CL044 CL106 
+ 3.72  3.05  3.02  2.89  2.70 
+
+> round(sort(coord[, 1])[1:5], 2)
+CL033 CL073 CL105 CL023 CL014 
+-3.42 -2.83 -2.80 -2.38 -2.36 
+
+> round(sort(coord[, 2], decreasing = TRUE)[1:5], 2)
+CL086 CL011 CL039 CL096 CL116 
+ 2.80  2.54  2.52  2.39  2.29 
+
+> round(sort(coord[, 2])[1:5], 2)
+CL042 CL024 CL060 CL038 CL081 
+-3.49 -2.63 -2.53 -2.46 -2.12 
+
+> droite <- names(sort(coord[, 1], decreasing = TRUE))[1:10]
+
+> gauche <- names(sort(coord[, 1]))[1:10]
+
+> round(rbind(droite_axe1 = colMeans(X[droite, ]), moyenne = colMeans(X), 
++     gauche_axe1 = colMeans(X[gauche, ])), 1)
+             Age Anciennete_mois Heures_connexion_jour Volume_donnees_Go_mois Depenses_FCFA_mois Nb_services
+droite_axe1 37.2            35.2                   5.8                   58.8              19150         2.8
+moyenne     32.9            31.5                   3.3                   28.3              14145         2.5
+gauche_axe1 28.9            28.9                   0.6                    4.7               9810         2.7
+            Nb_reclamations_mois
+droite_axe1                  1.2
+moyenne                      0.9
+gauche_axe1                  0.3
+
+> saveRDS(list(res_acp = res_acp, nb_axes = nb_axes), 
++     "res_acp.rds")
+
+> cat("res_acp.rds enregistre.\n")
+res_acp.rds enregistre.
