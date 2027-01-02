@@ -1,0 +1,137 @@
+=== P3_02_afc_ANTOINE.R — AFC (Categorie_socioprofessionnelle x Satisfaction) ===
+Version de R : R version 4.6.1 (2026-06-24 ucrt) 
+Dimensions de donnees_prep : 120 x 12 
+Valeurs manquantes restantes : 0 
+
+--- B1 — Tableau de contingence (avec totaux marginaux) ---
+               
+                Faible Moyenne Elevee Sum
+  Entrepreneur      11       8      4  23
+  Etudiant           5      15      9  29
+  Fonctionnaire      7      13      5  25
+  Salarie_prive     11      24      8  43
+  Sum               34      60     26 120
+
+[CAPTURE] P3_B1_tableau_contingence.png
+
+--- B2 — Profils LIGNES (en %, par catégorie socioprofessionnelle) ---
+               
+                Faible Moyenne Elevee
+  Entrepreneur    47.8    34.8   17.4
+  Etudiant        17.2    51.7   31.0
+  Fonctionnaire   28.0    52.0   20.0
+  Salarie_prive   25.6    55.8   18.6
+
+--- B2 — Profils COLONNES (en %, par niveau de satisfaction) ---
+               
+                Faible Moyenne Elevee
+  Entrepreneur    32.4    13.3   15.4
+  Etudiant        14.7    25.0   34.6
+  Fonctionnaire   20.6    21.7   19.2
+  Salarie_prive   32.4    40.0   30.8
+
+[CAPTURE] P3_B2_profils.png
+
+--- B3 — Test du Chi-2 d'indépendance et V de Cramér ---
+Chi² = 7.4395 | ddl = 6 | p-value asymptotique = 0.2821
+p-value simulée (B = 10 000, graine = 2026) = 0.2947
+Inertie totale (Phi² = Chi² / n) = 0.061996
+V de Cramér = 0.1761
+Effectifs théoriques sous indépendance :
+               
+                Faible Moyenne Elevee
+  Entrepreneur    6.52    11.5   4.98
+  Etudiant        8.22    14.5   6.28
+  Fonctionnaire   7.08    12.5   5.42
+  Salarie_prive  12.18    21.5   9.32
+Cellules avec effectif théorique < 5 : 1 (seuil minimal = 4.98)
+
+--- B3 — Valeurs propres et inertie expliquée ---
+      eigenvalue percentage of variance cumulative percentage of variance
+dim 1   0.052146               84.11199                          84.11199
+dim 2   0.009850               15.88801                         100.00000
+Seuil moyen (inertie totale / 2 axes) = 0.030998 (soit 50,0 %)
+Cumul sur axes 1-2 : 100 %
+
+[CAPTURE] P3_B3_inertie.png
+
+--- B4 — Coordonnées factorielles (axes 1-2) ---
+Modalités lignes (Catégories socioprofessionnelles) :
+                Dim 1   Dim 2
+Entrepreneur   0.4276  0.0773
+Etudiant      -0.2581  0.1338
+Fonctionnaire -0.0036 -0.0459
+Salarie_prive -0.0526 -0.1049
+
+Modalités colonnes (Niveaux de satisfaction) :
+          Dim 1   Dim 2
+Faible   0.3619  0.0131
+Moyenne -0.1284 -0.0821
+Elevee  -0.1770  0.1723
+
+[CAPTURE] P3_B4_biplot.png
+
+--- B5 — Effectifs marginaux et poids ---
+              Effectif Poids_pct
+Entrepreneur        23      19.2
+Etudiant            29      24.2
+Fonctionnaire       25      20.8
+Salarie_prive       43      35.8
+
+        Effectif Poids_pct
+Faible        34      28.3
+Moyenne       60      50.0
+Elevee        26      21.7
+
+--- B5 — Qualité de représentation (cos²) ---
+Lignes (somme cos² axes 1-2 = 1 car le plan porte 100 % de l'inertie) :
+              Dim 1 Dim 2
+Entrepreneur  0.968 0.032
+Etudiant      0.788 0.212
+Fonctionnaire 0.006 0.994
+Salarie_prive 0.201 0.799
+
+Colonnes :
+        Dim 1 Dim 2
+Faible  0.999 0.001
+Moyenne 0.710 0.290
+Elevee  0.513 0.487
+
+--- B5 — Contributions à l'inertie des axes (%) ---
+Lignes (seuil moyen = 100 / 4 = 25,0 %) :
+              Dim 1 Dim 2
+Entrepreneur  67.22 11.62
+Etudiant      30.88 43.91
+Fonctionnaire  0.01  4.46
+Salarie_prive  1.90 40.01
+
+Colonnes (seuil moyen = 100 / 3 = 33,3 %) :
+        Dim 1 Dim 2
+Faible  71.18  0.49
+Moyenne 15.80 34.20
+Elevee  13.02 65.31
+
+--- B5 — Résidus standardisés ajustés du Chi-2 ---
+               
+                Faible Moyenne Elevee
+  Entrepreneur    2.31   -1.62  -0.55
+  Etudiant       -1.52    0.21   1.41
+  Fonctionnaire  -0.04    0.22  -0.23
+  Salarie_prive  -0.50    0.95  -0.61
+
+[CAPTURE] P3_B5_cos2_contrib.png
+
+--- B6 — Conclusion prudente ---
+1. Sur l'échantillon (n = 120), la carte AFC suggère un contraste
+   entre Entrepreneur (47,8 % de satisfaction faible, résidu +2,31)
+   et Etudiant (31,0 % de satisfaction élevée).
+2. Toutefois, le test global du Chi-2 n'est PAS significatif au seuil
+   de 5 % (Chi² = 7.4395, ddl = 6, p = 0.2821, p simulée = 0.2947, V = 0.1761).
+3. Une cellule a un effectif théorique légèrement < 5 (4,98) et les
+   effectifs par catégorie restent modestes (23 à 43 clients).
+4. Surtout, une ASSOCIATION statistique n'implique JAMAIS une CAUSALITÉ :
+   des facteurs confondants non contrôlés (âge, dépenses, réclamations,
+   type d'abonnement, ville) peuvent expliquer la tendance observée.
+
+[ENVOI À M5] res_afc sauvegardé dans scripts/res_afc.rds (1293 octets)
+=== FIN P3_02_afc_ANTOINE.R ===

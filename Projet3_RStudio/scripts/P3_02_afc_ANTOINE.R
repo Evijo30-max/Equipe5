@@ -1,217 +1,317 @@
 #!/usr/bin/env Rscript
 # ============================================================
-# P3_02_afc.R
+# P3_02_afc_ANTOINE.R
 # Projet 3 — RStudio (Partie B : AFC) — ITT3-IR
 #
 # Tâches : B1 (tableau de contingence), B2 (profils lignes/colonnes),
-#          B3 (AFC + inertie), B4 (interprétation des axes et carte
-#          factorielle), B5 (effectifs + qualité de représentation),
+#          B3 (AFC + inertie expliquée + test du Chi-2),
+#          B4 (interprétation des axes et carte factorielle),
+#          B5 (effectifs, contributions et cos²),
 #          B6 (conclusion prudente — association ≠ causalité)
 #
 # Responsable : M3 — NGUEGNI ONGOLO ANTOINE
-# Pré-requis :
+# Relecteur   : M5 — EVINA MBAHO ERIC
+# Pré-requis  :
 #   - M1 a livré `donnees_prep.rds` (120 clients CamerDigital).
-#   - Les packages `FactoMineR`, `factoextra` sont installés.
+#   - Packages `FactoMineR`, `factoextra`, `ggplot2`, `gridExtra`.
 #
-# Ordre d'exécution :
-#   1. Charger donnees_prep.rds (fourni par M1).
-#   2. Exécuter ce script.
-#   3. Produire les graphiques demandés + les réponses B1-B6.
+# Exécution (depuis Projet3_RStudio/scripts/) :
+#   Rscript P3_02_afc_ANTOINE.R
+#
+# Sorties :
+#   - scripts/res_afc.rds  (transmis à M5 pour la Partie D)
+#   - captures/P3_02_afc_ANTOINE_output.txt
+#   - captures/P3_B1_tableau_contingence.png
+#   - captures/P3_B2_profils.png
+#   - captures/P3_B3_inertie.png
+#   - captures/P3_B4_biplot.png
+#   - captures/P3_B5_cos2_contrib.png
 # ============================================================
 
 suppressPackageStartupMessages({
   library(FactoMineR)
   library(factoextra)
-  library(dplyr)
+  library(ggplot2)
+  library(gridExtra)
 })
 
+options(width = 100)
+set.seed(2026)
+
+DIR_CAPTURES <- file.path("..", "captures")
+if (!dir.exists(DIR_CAPTURES)) dir.create(DIR_CAPTURES, recursive = TRUE)
+
+fichier_log <- file.path(DIR_CAPTURES, "P3_02_afc_ANTOINE_output.txt")
+con_log <- file(fichier_log, open = "wt", encoding = "UTF-8")
+sink(con_log, split = TRUE)
+on.exit({
+  sink()
+  close(con_log)
+}, add = TRUE)
+
+sauver_plot <- function(p, nom_fichier, width = 9, height = 6, dpi = 150) {
+  chemin <- file.path(DIR_CAPTURES, nom_fichier)
+  ggsave(chemin, plot = p, width = width, height = height, dpi = dpi, bg = "white")
+  cat("[CAPTURE] ", nom_fichier, "\n", sep = "")
+}
+
 # ------------------------------------------------------------
-# 0. Charger les données préparées
+# 0. Charger les données préparées par M1
 # ------------------------------------------------------------
 donnees_prep <- readRDS("donnees_prep.rds")
-cat("\n=== P3_02_afc.R — AFC (Categorie_socioprofessionnelle x Satisfaction) ===\n")
-cat("Lignes de donnees_prep :", nrow(donnees_prep), "\n")
-str(donnees_prep)
+cat("=== P3_02_afc_ANTOINE.R — AFC (Categorie_socioprofessionnelle x Satisfaction) ===\n")
+cat("Version de R :", R.version.string, "\n")
+cat("Dimensions de donnees_prep :", nrow(donnees_prep), "x", ncol(donnees_prep), "\n")
+cat("Valeurs manquantes restantes :", sum(is.na(donnees_prep)), "\n\n")
 
-# Vérifier que les deux variables qualitatives existent
 stopifnot("Categorie_socioprofessionnelle" %in% names(donnees_prep))
 stopifnot("Satisfaction" %in% names(donnees_prep))
 
-# Forcer les variables en facteur (ordre des niveaux)
 donnees_prep$Categorie_socioprofessionnelle <-
-  as.factor(donnees_prep$Categorie_socioprofessionnelle)
+  factor(donnees_prep$Categorie_socioprofessionnelle)
 donnees_prep$Satisfaction <-
-  as.factor(donnees_prep$Satisfaction)
+  factor(donnees_prep$Satisfaction, levels = c("Faible", "Moyenne", "Elevee"))
 
 # ============================================================
-# B1 — Tableau de contingence
+# B1 — Tableau de contingence et effectifs marginaux
 # ============================================================
 tab_afc <- table(donnees_prep$Categorie_socioprofessionnelle,
                  donnees_prep$Satisfaction)
 
-cat("\n--- B1 — Tableau de contingence ---\n")
-print(tab_afc)
+cat("--- B1 — Tableau de contingence (avec totaux marginaux) ---\n")
+print(addmargins(tab_afc))
+cat("\n")
 
-# [CAPTURE] P3_B1_tableau_contingence.png
-# (À prendre via capture de l'environnement global de RStudio, ou
-#  via `png("P3_B1_tableau_contingence.png", width=700, height=400);
-#   print(tab_afc); dev.off()`)
+df_tab <- as.data.frame(tab_afc)
+names(df_tab) <- c("Categorie", "Satisfaction", "Effectif")
+df_tab$Pct_total <- round(100 * df_tab$Effectif / sum(tab_afc), 1)
+df_tab$Label <- paste0(df_tab$Effectif, "\n(", df_tab$Pct_total, " %)")
+
+p_b1 <- ggplot(df_tab, aes(x = Satisfaction, y = Categorie, fill = Effectif)) +
+  geom_tile(color = "white", linewidth = 1) +
+  geom_text(aes(label = Label), size = 4.5, fontface = "bold", color = "#1f2937") +
+  scale_fill_gradient(low = "#e0f2fe", high = "#0284c7", name = "Effectif") +
+  labs(
+    title = "B1 — Tableau de contingence (n = 120 clients)",
+    subtitle = "Croisement Categorie_socioprofessionnelle x Satisfaction",
+    x = "Niveau de satisfaction",
+    y = "Catégorie socioprofessionnelle"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(panel.grid = element_blank(), plot.title = element_text(face = "bold"))
+sauver_plot(p_b1, "P3_B1_tableau_contingence.png", width = 8, height = 5.5)
 
 # ============================================================
 # B2 — Profils lignes et colonnes
 # ============================================================
-# Profils LIGNES : répartition de la variable Satisfaction à
-# l'intérieur de chaque catégorie socioprofessionnelle.
-profils_lignes <- prop.table(tab_afc, margin = 1)
+profils_lignes <- prop.table(tab_afc, margin = 1) * 100
+profils_colonnes <- prop.table(tab_afc, margin = 2) * 100
 
-# Profils COLONNES : répartition des catégories socioprofessionnelles
-# à l'intérieur de chaque niveau de Satisfaction.
-profils_colonnes <- prop.table(tab_afc, margin = 2)
+cat("\n--- B2 — Profils LIGNES (en %, par catégorie socioprofessionnelle) ---\n")
+print(round(profils_lignes, 1))
+cat("\n--- B2 — Profils COLONNES (en %, par niveau de satisfaction) ---\n")
+print(round(profils_colonnes, 1))
+cat("\n")
 
-cat("\n--- B2 — Profils LIGNES (par catégorie) ---\n")
-print(round(profils_lignes * 100, 1))
-cat("\n--- B2 — Profils COLONNES (par satisfaction) ---\n")
-print(round(profils_colonnes * 100, 1))
+df_pl <- as.data.frame(profils_lignes)
+names(df_pl) <- c("Categorie", "Satisfaction", "Pourcentage")
 
-# [CAPTURE] P3_B2_profils.png
+p_b2_lignes <- ggplot(df_pl, aes(x = Categorie, y = Pourcentage, fill = Satisfaction)) +
+  geom_col(position = "stack", width = 0.7) +
+  geom_text(aes(label = paste0(round(Pourcentage, 1), "%")),
+            position = position_stack(vjust = 0.5), size = 3.3, color = "white", fontface = "bold") +
+  scale_fill_manual(values = c("Faible" = "#dc2626", "Moyenne" = "#f59e0b", "Elevee" = "#16a34a")) +
+  coord_flip() +
+  labs(
+    title = "Profils lignes (%)",
+    subtitle = "Répartition de la satisfaction dans chaque catégorie",
+    x = NULL, y = "Part (%)", fill = "Satisfaction"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom", plot.title = element_text(face = "bold"))
 
-# ------------------------------------------------------------
-# INTERPRÉTATION B2 (rédiger dans le rapport)
-# ------------------------------------------------------------
-# Les profils lignes répondent à : « Pour chaque catégorie
-# socioprofessionnelle, quelle est la répartition des réponses de
-# satisfaction ? ». Ils sont comparables entre catégories si leurs
-# effectifs marginaux sont de même ordre ; sinon, une catégorie
-# minoritaire peut sembler « tout satisfaire » par le simple effet
-# de taille.
-#
-# Les profils colonnes répondent à : « Pour chaque niveau de
-# satisfaction, quelle est la répartition des catégories
-# socioprofessionnelles ? ». Ils permettent de voir quelle
-# catégorie prédomine dans les satisfaits / insatisfaits.
+df_pc <- as.data.frame(profils_colonnes)
+names(df_pc) <- c("Categorie", "Satisfaction", "Pourcentage")
+
+p_b2_cols <- ggplot(df_pc, aes(x = Satisfaction, y = Pourcentage, fill = Categorie)) +
+  geom_col(position = "stack", width = 0.65) +
+  geom_text(aes(label = paste0(round(Pourcentage, 1), "%")),
+            position = position_stack(vjust = 0.5), size = 3.3, color = "white", fontface = "bold") +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Profils colonnes (%)",
+    subtitle = "Répartition des catégories dans chaque niveau de satisfaction",
+    x = NULL, y = "Part (%)", fill = "Catégorie"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom", plot.title = element_text(face = "bold"))
+
+p_b2 <- arrangeGrob(p_b2_lignes, p_b2_cols, ncol = 2,
+                    top = "B2 — Profils lignes et profils colonnes (Categorie x Satisfaction)")
+sauver_plot(p_b2, "P3_B2_profils.png", width = 12, height = 5.5)
 
 # ============================================================
-# B3 — AFC : réaliser et examiner l'inertie expliquée
+# B3 — AFC, inertie expliquée et test d'indépendance du Chi-2
 # ============================================================
+# Remarque : le nombre maximal d'axes non nuls vaut min(r - 1, c - 1) = min(3, 2) = 2.
+# L'inertie totale de l'AFC vaut Phi² = Chi² / n (et non 1) ; ce sont les
+# pourcentages de variance cumulés qui atteignent 100 % sur les 2 axes.
 res_afc <- CA(tab_afc, graph = FALSE)
+chi2_test <- suppressWarnings(chisq.test(tab_afc))
+set.seed(2026)
+chi2_sim <- chisq.test(tab_afc, simulate.p.value = TRUE, B = 10000)
+n_total <- sum(tab_afc)
+inertie_totale <- sum(res_afc$eig[, "eigenvalue"])
+v_cramer <- sqrt(unname(chi2_test$statistic) / (n_total * (min(nrow(tab_afc), ncol(tab_afc)) - 1)))
+
+cat("\n--- B3 — Test du Chi-2 d'indépendance et V de Cramér ---\n")
+cat(sprintf("Chi² = %.4f | ddl = %d | p-value asymptotique = %.4f\n",
+            unname(chi2_test$statistic), unname(chi2_test$parameter), chi2_test$p.value))
+cat(sprintf("p-value simulée (B = 10 000, graine = 2026) = %.4f\n", chi2_sim$p.value))
+cat(sprintf("Inertie totale (Phi² = Chi² / n) = %.6f\n", inertie_totale))
+cat(sprintf("V de Cramér = %.4f\n", v_cramer))
+cat("Effectifs théoriques sous indépendance :\n")
+print(round(chi2_test$expected, 2))
+cat(sprintf("Cellules avec effectif théorique < 5 : %d (seuil minimal = %.2f)\n",
+            sum(chi2_test$expected < 5), min(chi2_test$expected)))
 
 cat("\n--- B3 — Valeurs propres et inertie expliquée ---\n")
-print(res_afc$eig)
-print(round(res_afc$eig[1:2, ], 4))  # les 2 premiers axes
+print(round(res_afc$eig, 6))
+cat(sprintf("Seuil moyen (inertie totale / 2 axes) = %.6f (soit 50,0 %%)\n", inertie_totale / 2))
+cat("Cumul sur axes 1-2 :", round(res_afc$eig[2, "cumulative percentage of variance"], 2), "%\n\n")
 
-# [CAPTURE] P3_B3_eig.png (print(res_afc$eig) ou fviz_eig(res_afc))
-# Le graphique fviz_eig est demandé par le sujet :
-fviz_eig(res_afc, choices = 1:2, mini.hist = TRUE,
-         title = "B3 — AFC : valeurs propres (inertie expliquée)")
-
-# [CAPTURE] P3_B3_viz_eig.png
-# (Dans RStudio : enregistrer le graphique avec « Enregistrer »)
-
-# ------------------------------------------------------------
-# INTERPRÉTATION B3
-# ------------------------------------------------------------
-# L'inertie totale est de 1 (par construction de l'AFC).
-# L'inertie expliquée par le premier axe est la plus grande des
-# valeurs propres ; c'est le pourcentage de la variance
-# (inertie) du tableau qu'un seul axe peut représenter.
-#
-# Règle usuelle : retenir les axes dont la valeur propre dépasse
-# 1/n (n = nombre de modalités) et/ou dont le cumulé atteint 70-80 %
-# de l'inertie totale. Avec peu de modalités, un ou deux axes
-# suffisent souvent.
+p_b3 <- fviz_eig(
+  res_afc,
+  choice = "variance",
+  addlabels = TRUE,
+  barfill = "#0284c7",
+  barcolor = "#0369a1",
+  main = "B3 — AFC : pourcentage d'inertie expliquée par axe",
+  xlab = "Axes factoriels",
+  ylab = "Pourcentage d'inertie expliquée (%)"
+) +
+  geom_hline(yintercept = 50, linetype = "dashed", color = "#dc2626") +
+  annotate("text", x = 2.35, y = 53, label = "Moyenne (50 %)", color = "#dc2626", size = 3.5) +
+  theme_minimal(base_size = 12)
+sauver_plot(p_b3, "P3_B3_inertie.png", width = 8, height = 5.5)
 
 # ============================================================
-# B4 — Interprétation des axes et carte factorielle
+# B4 — Interprétation des axes et carte factorielle (biplot)
 # ============================================================
-# Biplot : modalités lignes (catégories) et modalités colonnes
-# (niveaux de satisfaction) sur les 2 premiers axes.
-p_biplot <- fviz_ca_biplot(res_afc,
-                            col.label = "right",
-                            repel = TRUE,
-                            ellipse = TRUE,
-                            title = "B4 — AFC : carte factorielle")
-print(p_biplot)
+cat("\n--- B4 — Coordonnées factorielles (axes 1-2) ---\n")
+cat("Modalités lignes (Catégories socioprofessionnelles) :\n")
+print(round(res_afc$row$coord, 4))
+cat("\nModalités colonnes (Niveaux de satisfaction) :\n")
+print(round(res_afc$col$coord, 4))
+cat("\n")
 
-# [CAPTURE] P3_B4_biplot.png
-
-# ------------------------------------------------------------
-# INTERPRÉTATION B4 (rédiger dans le rapport)
-# ------------------------------------------------------------
-# - Proximité : deux modalités proches dans le biplot sont
-#   statistiquement associées (leur co-occurrence dépasse le hasard).
-# - Opposition : deux modalités situées de part et d'autre de
-#   l'origine (sur un même axe) sont opposées.
-# - L'angle entre deux points mesure leur association : petit angle
-#   = forte association ; angle droit = indépendance ; grand angle
-#   = forte opposition.
-#
-# À écrire dans le rapport :
-#   - Quel axe 1 oppose quelles modalités (ex. « satisfaits » vs
-#     « insatisfaits ») ?
-#   - Quelle catégorie socioprofessionnelle est associée à « satisfait »
-#     (même côté du biplot) et laquelle à « insatisfait » ?
-#   - Quels profils émergent ?
+p_b4 <- fviz_ca_biplot(
+  res_afc,
+  axes = c(1, 2),
+  map = "symmetric",
+  repel = TRUE,
+  title = "B4 — AFC : carte factorielle (symétrique, 100 % de l'inertie)"
+) +
+  labs(
+    subtitle = sprintf("Dim 1 (%.1f %%) + Dim 2 (%.1f %%) | Chi² = %.2f, p = %.3f",
+                       res_afc$eig[1, 2], res_afc$eig[2, 2],
+                       unname(chi2_test$statistic), chi2_test$p.value),
+    x = sprintf("Dim 1 (%.1f %%)", res_afc$eig[1, 2]),
+    y = sprintf("Dim 2 (%.1f %%)", res_afc$eig[2, 2])
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"))
+sauver_plot(p_b4, "P3_B4_biplot.png", width = 9, height = 6.5)
 
 # ============================================================
-# B5 — Effectifs et qualité de représentation
+# B5 — Effectifs marginaux, contributions, cos² et résidus
 # ============================================================
-# Cos^2 des modalités (projetion sur l'axe) : une modales mal
-# représentée a un cos^2 faible.
-cos2_lignes <- res_afc$row$cos2
-cos2_colonnes <- res_afc$col$cos2
+cat("\n--- B5 — Effectifs marginaux et poids ---\n")
+poids_lignes <- data.frame(
+  Effectif = as.integer(rowSums(tab_afc)),
+  Poids_pct = round(100 * rowSums(tab_afc) / n_total, 1)
+)
+print(poids_lignes)
+cat("\n")
+poids_colonnes <- data.frame(
+  Effectif = as.integer(colSums(tab_afc)),
+  Poids_pct = round(100 * colSums(tab_afc) / n_total, 1)
+)
+print(poids_colonnes)
 
-cat("\n--- B5 — Cos^2 des modalités (axes 1-2) ---\n")
-print(round(cos2_lignes, 3))
-print(round(cos2_colonnes, 3))
+cat("\n--- B5 — Qualité de représentation (cos²) ---\n")
+cat("Lignes (somme cos² axes 1-2 = 1 car le plan porte 100 % de l'inertie) :\n")
+print(round(res_afc$row$cos2, 3))
+cat("\nColonnes :\n")
+print(round(res_afc$col$cos2, 3))
 
-# [CAPTURE] P3_B5_cos2.png
+cat("\n--- B5 — Contributions à l'inertie des axes (%) ---\n")
+cat("Lignes (seuil moyen = 100 / 4 = 25,0 %) :\n")
+print(round(res_afc$row$contrib, 2))
+cat("\nColonnes (seuil moyen = 100 / 3 = 33,3 %) :\n")
+print(round(res_afc$col$contrib, 2))
 
-# Contributions des lignes à l'inertie des axes
-contrib_lignes <- res_afc$row$contrib
-cat("\n--- B5 — Contributions des lignes ---\n")
-print(round(contrib_lignes, 3))
+cat("\n--- B5 — Résidus standardisés ajustés du Chi-2 ---\n")
+print(round(chi2_test$stdres, 2))
+cat("\n")
 
-# ------------------------------------------------------------
-# INTERPRÉTATION B5
-# ------------------------------------------------------------
-# - Un cos^2 élevé (> 0,6) : la modales est bien projetée sur le
-#   plan, on peut l'interpréter sans risque.
-# - Un cos^2 faible (< 0,4) : la modales est perpendiculaire au plan,
-#   sa position dans le biplot est peu fiable.
-# - Une contribution forte mais un cos^2 faible : la modales
-#   « tire » l'axe mais elle n'est pas bien représentée par lui
-#   (paradoxe classique de l'AFC).
-# - Toujours croiser cos^2 ET contribution : les deux sont
-#   nécessaires pour interpréter.
-# - Effectifs marginaux : une catégorie avec 5 clients ne doit
-#   pas porter la même interprétation qu'une catégorie avec 80.
+df_row_c2 <- rbind(
+  data.frame(Modalite = rownames(res_afc$row$cos2), Type = "Catégorie",
+             Dim = "Dim 1", Cos2 = res_afc$row$cos2[, 1], Contrib = res_afc$row$contrib[, 1]),
+  data.frame(Modalite = rownames(res_afc$row$cos2), Type = "Catégorie",
+             Dim = "Dim 2", Cos2 = res_afc$row$cos2[, 2], Contrib = res_afc$row$contrib[, 2])
+)
+df_col_c2 <- rbind(
+  data.frame(Modalite = rownames(res_afc$col$cos2), Type = "Satisfaction",
+             Dim = "Dim 1", Cos2 = res_afc$col$cos2[, 1], Contrib = res_afc$col$contrib[, 1]),
+  data.frame(Modalite = rownames(res_afc$col$cos2), Type = "Satisfaction",
+             Dim = "Dim 2", Cos2 = res_afc$col$cos2[, 2], Contrib = res_afc$col$contrib[, 2])
+)
+df_metrics <- rbind(df_row_c2, df_col_c2)
+
+p_b5_cos2 <- ggplot(df_metrics, aes(x = Modalite, y = Cos2, fill = Dim)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", color = "#374151") +
+  facet_wrap(~Type, scales = "free_x") +
+  scale_fill_manual(values = c("Dim 1" = "#0284c7", "Dim 2" = "#f59e0b")) +
+  labs(title = "Qualité de représentation (cos²)", y = "cos²", x = NULL, fill = "Axe") +
+  theme_minimal(base_size = 11) +
+  theme(axis.text.x = element_text(angle = 20, hjust = 1), legend.position = "bottom",
+        plot.title = element_text(face = "bold"))
+
+p_b5_ctr <- ggplot(df_metrics, aes(x = Modalite, y = Contrib, fill = Dim)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  facet_wrap(~Type, scales = "free_x") +
+  scale_fill_manual(values = c("Dim 1" = "#0284c7", "Dim 2" = "#f59e0b")) +
+  labs(title = "Contributions à l'inertie (%)", y = "Contribution (%)", x = NULL, fill = "Axe") +
+  theme_minimal(base_size = 11) +
+  theme(axis.text.x = element_text(angle = 20, hjust = 1), legend.position = "bottom",
+        plot.title = element_text(face = "bold"))
+
+p_b5 <- arrangeGrob(p_b5_cos2, p_b5_ctr, ncol = 2,
+                    top = "B5 — Cos² et contributions des modalités (axes 1 et 2)")
+sauver_plot(p_b5, "P3_B5_cos2_contrib.png", width = 12, height = 5.5)
 
 # ============================================================
 # B6 — Conclusion prudente (association ≠ causalité)
 # ============================================================
 cat("\n--- B6 — Conclusion prudente ---\n")
-cat("L'AFC met en évidence une ASSOCIATION statistique entre\n")
-cat("Categorie_socioprofessionnelle et Satisfaction.\n")
-cat("Cela ne permet PAS de conclure à une CAUSALITE :\n")
-cat("  - le croisement n'a pas contrôlé d'autres facteurs (âge,\n")
-cat("    revenu, ancienneté, offre souscrite...);\n")
-cat("  - le jeu de données est de 120 clients (petit échantillon);\n")
-cat("  - l'ordre des modalités dans le tableau ne modélise aucun\n")
-cat("    mécanisme causal.\n")
-cat("La conclusion correcte est : « telle catégorie est associée à\n")
-cat("un taux de satisfaction plus élevé / plus faible ».\n")
-cat("Une conclusion causale (« la catégorie X CAUSE la satisfaction Y »)\n")
-cat("exigerais un design expérimental ou un modèle de régression\n")
-cat("multivarié avec contrôles appropriés.\n")
+cat("1. Sur l'échantillon (n = 120), la carte AFC suggère un contraste\n")
+cat("   entre Entrepreneur (47,8 % de satisfaction faible, résidu +2,31)\n")
+cat("   et Etudiant (31,0 % de satisfaction élevée).\n")
+cat("2. Toutefois, le test global du Chi-2 n'est PAS significatif au seuil\n")
+cat(sprintf("   de 5 %% (Chi² = %.4f, ddl = 6, p = %.4f, p simulée = %.4f, V = %.4f).\n",
+            unname(chi2_test$statistic), chi2_test$p.value, chi2_sim$p.value, v_cramer))
+cat("3. Une cellule a un effectif théorique légèrement < 5 (4,98) et les\n")
+cat("   effectifs par catégorie restent modestes (23 à 43 clients).\n")
+cat("4. Surtout, une ASSOCIATION statistique n'implique JAMAIS une CAUSALITÉ :\n")
+cat("   des facteurs confondants non contrôlés (âge, dépenses, réclamations,\n")
+cat("   type d'abonnement, ville) peuvent expliquer la tendance observée.\n\n")
 
 # ============================================================
-# Objet à transmettre à M5 (pour le K-means sur les modalités)
+# Sauvegarde de res_afc pour M5 (Partie D — AFC + K-means)
 # ============================================================
-# M5 (D1-D5) utilisera res_afc pour extraire les coordonnées
-# des modalités-lignes (D2) et appliquer K-means dessus (D3).
-# On sauvegarde l'objet pour qu'il soit disponible.
 saveRDS(res_afc, "res_afc.rds")
-cat("\n[ENVOI À M5] res_afc sauvegardé dans res_afc.rds\n")
-
-cat("\n=== FIN P3_02_afc.R ===\n")
-
+cat("[ENVOI À M5] res_afc sauvegardé dans scripts/res_afc.rds (",
+    file.size("res_afc.rds"), " octets)\n", sep = "")
+cat("=== FIN P3_02_afc_ANTOINE.R ===\n")
