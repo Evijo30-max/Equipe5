@@ -15,8 +15,8 @@
  *                que M5 crée le jeu de données.
  *
  * Ordre d'exécution dans mongosh :
- *   mongosh "mongodb://localhost:27017/etudiants_db"
- *   > load("P2_01_structure.js")
+ *   mongosh "mongodb://localhost:27017/universite_tp"
+ *   > load("P2_01_structure_ANTOINE.js")
  */
 
 "use strict";
@@ -87,7 +87,7 @@ db = db.getSiblingDB("universite_tp");
 // ============================================================
 // Règle de validation $jsonSchema (OPTIONNELLE mais recommandée)
 // ============================================================
-// On valide UNSEULEMENT les champs obligatoires (S3). Les champs
+// On valide SEULEMENT les champs obligatoires (S3). Les champs
 // S4 (optionnels) ne sont PAS contraints pour laisser la souplesse
 // du schéma flexible.
 
@@ -200,19 +200,25 @@ if (db.getCollectionNames().indexOf("etudiants") === -1) {
   print("Collection `etudiants` deja presente : validateur mis a jour (collMod).");
 }
 
+// Index unique sur l'identifiant metier (idempotent, meme nom que P2_02_import_ERIC.js)
+db.etudiants.createIndex({ matricule: 1 }, { unique: true, name: "uniq_matricule" });
+
 print("Validation $jsonSchema appliquée sur `etudiants`.");
 print("  - Champs OBLIGATOIRES : matricule, identite, formation, coordonnees.");
 print("  - Champs OPTIONNELS  : certifications, stages, pieces_justificatives.");
 print("  - validationLevel    : strict   (tous les inserts sont validés)");
 print("  - validationAction   : error    (un document invalide est refusé)");
+print("  - Index unique       : uniq_matricule sur `matricule`.");
 
 // [CAPTURE] P2_S3_jsonSchema_etudiants.png
-// sh > db.getCollectionInfos({ name: "etudiants" })
+print("\nInfos et validateur de la collection `etudiants` :");
+printjson(db.getCollectionInfos({ name: "etudiants" }));
 
 // ============================================================
-// Contrôle final — la collection existe et est vide
+// Contrôle final — structure et index de la collection
 // ============================================================
 print("\nÉtat final :");
+print("  Base active       : " + db.getName());
 print("  Collection        : " + db.getCollectionNames().join(", "));
 print("  Nombre de docs    : " + db.etudiants.countDocuments({}));
 print("  Indexes           :");

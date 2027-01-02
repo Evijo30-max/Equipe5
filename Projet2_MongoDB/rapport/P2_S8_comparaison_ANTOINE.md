@@ -10,12 +10,25 @@ Un étudiant (ex. Sylvie MBARGA, matricule `ETU-2026-0001`) est stocké en
 
 ```json
 {
-  "_id": "ETU-2026-0001",
+  "_id": { "$oid": "6b0669d588edff9c9de571ba" },
   "matricule": "ETU-2026-0001",
-  "identite":    { "nom": "MBARGA", "prenoms": "Sylvie", "date_naissance": "2003-05-12", "sexe": "F" },
-  "formation":   { "filiere": "Informatique", "niveau": "L3", "annee": "2025-2026",
-                   "ue": ["BDD NoSQL", "IA", "Réseaux"] },
-  "coordonnees": { "email": "sylvie.mbarga@etu.univ.cm", "telephone": "+237 690 11 22 33" },
+  "identite": {
+    "nom": "MBARGA",
+    "prenoms": "Sylvie",
+    "date_naissance": "2003-05-12",
+    "sexe": "F"
+  },
+  "formation": {
+    "filiere": "Informatique",
+    "niveau": "L3",
+    "annee": "2025-2026",
+    "ue": ["BDD NoSQL", "IA", "Reseaux"]
+  },
+  "coordonnees": {
+    "email": "sylvie.mbarga@etu.univ.cm",
+    "telephone": "+237 690 11 22 33",
+    "adresse": { "ville": "Douala", "quartier": "Akwa" }
+  },
   "certifications": [
     { "nom": "Certification CCNA", "date_obtention": "2025-07-01" }
   ],
@@ -50,8 +63,16 @@ CREATE TABLE filieres (
     id_filiere INTEGER PRIMARY KEY,
     nom        VARCHAR(50),
     niveau     CHAR(3),
-    annee      VARCHAR(10),
-    ue         TEXT          -- ou une autre table
+    annee      VARCHAR(10)
+);
+CREATE TABLE ue (
+    id_ue    INTEGER PRIMARY KEY,
+    intitule VARCHAR(100) NOT NULL
+);
+CREATE TABLE inscriptions_ue (
+    matricule CHAR(15) REFERENCES etudiants(matricule),
+    id_ue     INTEGER REFERENCES ue(id_ue),
+    PRIMARY KEY (matricule, id_ue)
 );
 CREATE TABLE certifications (
     id_certif INTEGER PRIMARY KEY,
@@ -86,7 +107,7 @@ LEFT JOIN pieces_justificatives pj ON e.matricule = pj.matricule
 WHERE e.matricule = 'ETU-2026-0001';
 ```
 
-→ **5 tables, 4 JOIN** (dont 3 optionnelles via `LEFT JOIN`).
+→ **7 tables normalisées, 6 JOIN** (dont 3 `LEFT JOIN` pour les données optionnelles) pour reconstituer exactement le même dossier complet, contre **1 seule requête `findOne`** en MongoDB. (Sans les UE normalisées, il faut déjà 5 tables et 4 `JOIN`.)
 
 ## 3. Avantages du modèle document
 
@@ -101,7 +122,7 @@ WHERE e.matricule = 'ETU-2026-0001';
 
 ## 4. Limites du modèle document
 
-- **Pas d'intégrité referentielle forte** : un `certifications.matricule`
+- **Pas d'intégrité référentielle forte** : un `certifications.matricule`
   peut pointer vers un étudiant qui n'existe pas (pas de `FOREIGN KEY`).
   La cohérence se fait par application, pas par SGBD.
 - **Mises à jour inter-tables** : si l'on change le nom d'une filière,
@@ -124,10 +145,14 @@ Pour le dossier étudiant, **le modèle document est plus adapté** car :
 - les jointures relationnelles seraient coûteuses et peu lisibles.
 
 La **souplesse du schéma** permet d'ajouter des types de documents
-sans migration. Le `$jsonSchema` de M3 garantit les champs
-obligatoires. Les limites (intégrité referentielle, transactions
-longues) sont acceptables pour ce type de données « document »
-à usage de consultation, pas de comptabilité stricte.
+sans migration. Le `$jsonSchema` de M3 (`validationLevel: "strict"`,
+`validationAction: "error"`) garantit les champs obligatoires, et l'index
+unique `uniq_matricule` empêche les doublons de matricule. Les limites
+(intégrité référentielle, mises à jour de masse sur un libellé partagé,
+transactions multi-documents) sont acceptables pour ce type de données
+« document » centrées sur la consultation de dossiers complets, tandis que
+le relationnel reste préférable pour les traitements strictement
+transactionnels et financiers (comme le Projet 1 PostgreSQL).
 
 > À insérer dans la section S8 du rapport final du projet 2.
 

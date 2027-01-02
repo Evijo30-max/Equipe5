@@ -1,0 +1,28 @@
+=== Validation locale de P2_01_structure_ANTOINE.js - M3 ANTOINE ===
+Remarque : mongosh / MongoDB ne sont pas actifs sur ce poste lors de cette verification.
+Ce fichier consigne une verification de syntaxe (Node.js) et de conformite $jsonSchema
+(Python), et ne se substitue pas a une capture mongosh native.
+
+1. Syntaxe JS (node --check) : OK (code 0)
+2. Extraction du validateur $jsonSchema : OK (champs requis : matricule, identite, formation, coordonnees)
+
+3. Validation positive des 6 dossiers de M5 (donnees_etudiants.json + ETU-2026-9999) :
+   - ETU-2026-0001 (MBARGA) : VALIDE | optionnels=['certifications', 'stages', 'pieces_justificatives']
+   - ETU-2026-0002 (NKODO) : VALIDE | optionnels=[]
+   - ETU-2026-0003 (ETOGA) : VALIDE | optionnels=['certifications']
+   - ETU-2026-0004 (MBEKI) : VALIDE | optionnels=[]
+   - ETU-2026-0005 (NGUEMA) : VALIDE | optionnels=['stages']
+   - ETU-2026-9999 (DOSSIER_TEST_SUPPRESSION) : VALIDE | optionnels=[]
+
+4. Tests negatifs du validateur $jsonSchema (doivent tous etre refuses) :
+   - Matricule invalide (TEST-C7-S7) : REFUSE ($.matricule: 'TEST-C7-S7' ne correspond pas au motif '^ETU-[0-9]{4}-[0-9]{4}$')
+   - Champ obligatoire manquant (coordonnees) : REFUSE ($: champ obligatoire manquant 'coordonnees')
+   - Niveau hors enum (L4) : REFUSE ($.formation.niveau: valeur 'L4' hors enum ['L1', 'L2', 'L3', 'M1', 'M2'])
+   - Email invalide : REFUSE ($.coordonnees.email: 'pas-un-email' ne correspond pas au motif '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+   - Statut de stage hors enum : REFUSE ($.stages[0].statut: valeur 'inconnu' hors enum ['en_cours', 'termine', 'annule'])
+
+5. Controle de compatibilite avec le lot M4 (PR #1, P2_05_mises_a_jour_ABBO.js) :
+   - Matricule M4 (ITT3-IR-001) : INCOMPATIBLE -> $.matricule: 'ITT3-IR-001' ne correspond pas au motif '^ETU-[0-9]{4}-[0-9]{4}$'
+   - Certification M4 (intitule/organisme/annee) : INCOMPATIBLE -> $.certifications[0]: champ obligatoire manquant 'nom'; $.certifications[0]: champ obligatoire manquant 'date_obtention'
+   - Stage M4 (sans periode) : INCOMPATIBLE -> $.stages[0]: champ obligatoire manquant 'periode'
+   - Piece justificative M4 (sans date_depot) : INCOMPATIBLE -> $.pieces_justificatives[0]: champ obligatoire manquant 'date_depot'
