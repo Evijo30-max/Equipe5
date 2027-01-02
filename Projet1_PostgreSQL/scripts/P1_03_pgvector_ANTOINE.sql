@@ -6,9 +6,9 @@
 -- Livrable : script commenté, captures des requêtes, réponses rédigées
 --
 -- Responsable : M3 — NGUEGNI ONGOLO ANTOINE
--- Pré-requis : le socle (01_socle.sql) est déjà exécuté.
+-- Pré-requis : le socle (P1_01_socle_GULLIT.sql) est déjà exécuté.
 --   → La base entreprise_tp et les 6 tables existent.
---   → La colonne `embedding` n'a pas encore été ajoutée.
+--   → Ce script est idempotent (IF NOT EXISTS).
 --
 -- Ordre d'exécution :
 --   1. Se connecter à la base `entreprise_tp` (pas au template !)
@@ -16,7 +16,10 @@
 --   3. Prendre une capture à chaque étape marquée [CAPTURE].
 -- ============================================================
 
-\echo '=== P1_03_pgvector.sql — recherche sémantique avec pgvector ==='
+\set ON_ERROR_STOP on
+SET client_encoding = 'UTF8';
+
+\echo '=== P1_03_pgvector_ANTOINE.sql — recherche sémantique avec pgvector ==='
 
 -- ------------------------------------------------------------
 -- §5.1  Vérifier l'installation de pgvector sur le serveur
@@ -62,7 +65,7 @@ WHERE extname = 'vector';
 -- (produits simples, jeu de données petit). En production, les
 -- embeddings réels font 768 à 1536 dimensions.
 ALTER TABLE produits
-    ADD COLUMN embedding VECTOR(3);
+    ADD COLUMN IF NOT EXISTS embedding VECTOR(3);
 
 -- [CAPTURE] P1_G2-§5.3_colonne_embedding.png
 -- Vérification de la colonne :
@@ -97,10 +100,10 @@ ORDER BY id_produit;
 -- L'opérateur `<=>` calcule la *distance de cosinus* entre le vecteur
 -- stocké et le vecteur de requête.
 --
--- RÉSULTAT ATTENDU (tri par distance croissante) :
---   1.  id=1  (Ordinateur)  — distance ≈ 0        (vecteur quasi identique)
---   2.  id=2  (Imprimante)  — distance ≈ 0.0069
---   3.  id=5  (Routeur)     — distance ≈ 0.0123
+-- RÉSULTAT MESURÉ (PostgreSQL 18.4 + pgvector 0.8.6, tri croissant) :
+--   1.  id=1  (Ordinateur)  — distance ≈ 0.002037  (quasi aligné)
+--   2.  id=2  (Imprimante)  — distance ≈ 0.002450
+--   3.  id=5  (Routeur)     — distance ≈ 0.016784
 --
 -- [CAPTURE] P1_G2-§5.4_recherche_proches.png
 SELECT
@@ -108,11 +111,21 @@ SELECT
     libelle,
     prix,
     stock,
-    embedding <=> '[0.85, 0.15, 0.10]'::vector AS distance_cosinus
+    ROUND((embedding <=> '[0.85, 0.15, 0.10]'::vector)::numeric, 6) AS distance_cosinus
 FROM produits
 WHERE embedding IS NOT NULL
 ORDER BY embedding <=> '[0.85, 0.15, 0.10]'::vector
 LIMIT 3;
+
+-- Comparaison avec une recherche lexicale classique (illustration Q6) :
+-- LIKE ne retrouve que la chaîne exacte, pas les produits sémantiquement proches.
+SELECT id_produit, libelle, prix, stock
+FROM produits
+WHERE LOWER(libelle) LIKE '%ordinateur%';
+
+SELECT id_produit, libelle, prix, stock
+FROM produits
+WHERE LOWER(libelle) LIKE '%laptop%';  -- 0 ligne avec LIKE
 
 -- ------------------------------------------------------------
 -- §5.5  Interprétation du classement (rédiger dans le rapport)
@@ -199,10 +212,10 @@ LIMIT 3;
 
 -- Q8. Quel est le rôle du modèle d'IA dans la production des
 --     embeddings ?
--- Le modèle d'IA (ex. : BERT, sentence-transformers, Claude) lit le
--- texte (ici la description du produit) et le transforme en un
--- vecteur numérique qui encode le SENS du texte. C'est lui qui
--- décide des similarités ; PostgreSQL (avec pgvector) se contente
+-- Le modèle d'embeddings (ex. : BERT, sentence-transformers,
+-- text-embedding-3) lit le texte (ici la description du produit) et le
+-- transforme en un vecteur numérique qui encode le SENS du texte. C'est
+-- lui qui décide des similarités ; PostgreSQL (avec pgvector) se contente
 -- de STOCKER ces vecteurs et de les COMPARER par distance.
 -- Sans le modèle d'IA, on n'aurait pas de vecteur sémantique à
 -- comparer, seulement des coordonnées arbitraires.

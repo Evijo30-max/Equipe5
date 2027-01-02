@@ -6,10 +6,13 @@
 --          G2-T9 (afficher les stocks des produits retournés)
 --
 -- Responsable : M3 — NGUEGNI ONGOLO ANTOINE
--- Pré-requis : 01_socle.sql + 03_pgvector.sql déjà exécutés.
+-- Pré-requis : P1_01_socle_GULLIT.sql + P1_03_pgvector_ANTOINE.sql déjà exécutés.
 -- ============================================================
 
-\echo '=== P1_06_vectoriel_stock.sql — recherche vectorielle + stocks ==='
+\set ON_ERROR_STOP on
+SET client_encoding = 'UTF8';
+
+\echo '=== P1_06_vectoriel_stock_ANTOINE.sql — recherche vectorielle + stocks ==='
 
 -- ------------------------------------------------------------
 -- G2-T8 : Rechercher les produits similaires à un produit donné
@@ -22,18 +25,18 @@ SELECT
     id_produit,
     libelle,
     prix,
-    embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
-                  AS distance_similarite
+    ROUND((embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1))::numeric, 6)
+        AS distance_similarite
 FROM produits
 WHERE embedding IS NOT NULL
   AND id_produit <> 1                 -- exclure le produit de départ
 ORDER BY embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
 LIMIT 3;
 
--- RÉSULTAT ATTENDU :
---   1.  id=2  (Imprimante)  — distance ≈ 0.0035
---   2.  id=5  (Routeur)     — distance ≈ 0.0118
---   3.  id=4  (Souris)      — distance ≈ 0.7769
+-- RÉSULTAT MESURÉ (PostgreSQL 18.4 + pgvector 0.8.6) :
+--   1.  id=2  (Imprimante)  — distance ≈ 0.008945
+--   2.  id=5  (Routeur)     — distance ≈ 0.025912
+--   3.  id=4  (Souris)      — distance ≈ 0.748933
 -- (Le produit 3 « Clavier » est écarté car sa distance est plus grande)
 --
 -- INTERPRÉTATION : le produit « le plus proche sémantiquement » de
@@ -46,30 +49,51 @@ LIMIT 3;
 -- G2-T9 : Afficher les stocks des produits retournés par la
 --          recherche vectorielle
 -- ------------------------------------------------------------
--- On reprend la requête ci-dessus et on y joint la colonne `stock`.
+-- On isole les produits les plus proches dans une CTE, puis on réalise
+-- une jointure explicite avec `produits` pour récupérer le stock actuel.
 -- C'est exactement l'utilité du module Groupe 2 : la recherche
 -- sémantique ne dit pas SI le produit est disponible.
 
 -- [CAPTURE] P1_G2-T9_stocks_proches.png
+WITH produits_similaires AS (
+    SELECT
+        id_produit,
+        embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
+            AS distance_similarite
+    FROM produits
+    WHERE embedding IS NOT NULL
+      AND id_produit <> 1
+    ORDER BY embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
+    LIMIT 3
+)
 SELECT
     p.id_produit,
     p.libelle,
     p.prix,
     p.stock,
-    p.embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
-                    AS distance_similarite
-FROM produits p
-WHERE p.embedding IS NOT NULL
-  AND p.id_produit <> 1
-ORDER BY p.embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
-LIMIT 3;
+    ROUND(ps.distance_similarite::numeric, 6) AS distance_similarite
+FROM produits_similaires ps
+JOIN produits p ON p.id_produit = ps.id_produit
+ORDER BY ps.distance_similarite;
+
+-- Vérification des distances pour TOUS les autres produits (y compris Clavier) :
+SELECT
+    id_produit,
+    libelle,
+    stock,
+    ROUND((embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1))::numeric, 6)
+        AS distance_similarite
+FROM produits
+WHERE embedding IS NOT NULL
+  AND id_produit <> 1
+ORDER BY embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1);
 
 -- RÉSULTAT ATTENDU (stock au départ du socle) :
 --   id=2  Imprimante  stock = 15
 --   id=5  Routeur     stock = 12
 --   id=4  Souris      stock = 40
 --
--- REMARQUE : si les déclencheurs de M4 (04_triggers_stock.sql)
+-- REMARQUE : si les déclencheurs de M4 (P1_04_triggers_stock_ABBO.sql)
 -- sont déjà actifs, les stocks ont pu évoluer avec les tests.
 -- Toujours prendre une capture APRÈS les tests de M5 pour montrer
 -- que la recherche vectorielle s'adapte à l'état réel du stock.

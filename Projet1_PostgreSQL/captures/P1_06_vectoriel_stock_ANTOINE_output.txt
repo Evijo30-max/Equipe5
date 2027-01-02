@@ -1,0 +1,68 @@
+=== Execution de P1_06_vectoriel_stock_ANTOINE.sql - M3 ANTOINE ===
+Environnement : PostgreSQL 18.4 (cluster temporaire isole, port 55435) + pgvector 0.8.6
+Base : entreprise_tp (apres P1_01_socle_GULLIT.sql et P1_03_pgvector_ANTOINE.sql)
+SET client_encoding = 'UTF8';
+SET
+
+=== P1_06_vectoriel_stock_ANTOINE.sql — recherche vectorielle + stocks ===
+SELECT
+    id_produit,
+    libelle,
+    prix,
+    ROUND((embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1))::numeric, 6)
+        AS distance_similarite
+FROM produits
+WHERE embedding IS NOT NULL
+  AND id_produit <> 1                 -- exclure le produit de départ
+ORDER BY embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
+LIMIT 3;
+ id_produit |  libelle   |   prix   | distance_similarite 
+------------+------------+----------+---------------------
+          2 | Imprimante | 85000.00 |            0.008945
+          5 | Routeur    | 45000.00 |            0.025912
+          4 | Souris     |  8000.00 |            0.748933
+(3 lignes)
+
+WITH produits_similaires AS (
+    SELECT
+        id_produit,
+        embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
+            AS distance_similarite
+    FROM produits
+    WHERE embedding IS NOT NULL
+      AND id_produit <> 1
+    ORDER BY embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1)
+    LIMIT 3
+)
+SELECT
+    p.id_produit,
+    p.libelle,
+    p.prix,
+    p.stock,
+    ROUND(ps.distance_similarite::numeric, 6) AS distance_similarite
+FROM produits_similaires ps
+JOIN produits p ON p.id_produit = ps.id_produit
+ORDER BY ps.distance_similarite;
+ id_produit |  libelle   |   prix   | stock | distance_similarite 
+------------+------------+----------+-------+---------------------
+          2 | Imprimante | 85000.00 |    15 |            0.008945
+          5 | Routeur    | 45000.00 |    12 |            0.025912
+          4 | Souris     |  8000.00 |    40 |            0.748933
+(3 lignes)
+SELECT
+    id_produit,
+    libelle,
+    stock,
+    ROUND((embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1))::numeric, 6)
+        AS distance_similarite
+FROM produits
+WHERE embedding IS NOT NULL
+  AND id_produit <> 1
+ORDER BY embedding <=> (SELECT embedding FROM produits WHERE id_produit = 1);
+ id_produit |  libelle   | stock | distance_similarite 
+------------+------------+-------+---------------------
+          2 | Imprimante |    15 |            0.008945
+          5 | Routeur    |    12 |            0.025912
+          4 | Souris     |    40 |            0.748933
+          3 | Clavier    |    30 |            0.771084
+(4 lignes)
